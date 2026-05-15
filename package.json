@@ -6,9 +6,10 @@
   "author": "Daniel Estrada Ferre https://github.com/Crowlley2001",
   "type": "module",
   "main": "index.js",
-  "scripts": {
+ "scripts": {
     "dev": "nodemon --exec node --loader ts-node/esm src/index.ts",
-    "build" : "tsc",
+    "build": "tsc",
+    "start": "node dist/index.js", 
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:coverage": "npm run pretest && node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "pretest": "node --loader ts-node/esm ./src/data/index.ts --clear"
