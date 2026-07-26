@@ -62,6 +62,12 @@ server.use('/api', async (_request, _response, next) => {
 
 server.use('/api/products', router)
 server.use(express.static('public'))
+
+// Swagger UI uses relative asset URLs. The trailing slash makes the browser
+// resolve them under /docs/ instead of the site root.
+server.get('/docs', (_request, response) => {
+  response.redirect(308, '/docs/')
+})
 server.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions))
 
 server.use((
