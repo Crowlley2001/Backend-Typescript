@@ -1,47 +1,83 @@
-import express from "express"
-import colors from 'colors'
-import cors, {CorsOptions} from 'cors'
+import express from 'express'
+import cors, { type CorsOptions } from 'cors'
 import morgan from 'morgan'
 import swaggerUi from 'swagger-ui-express'
-import swaggerSpec from "./config/swagger.js"
-import router from "./router.js"
+import swaggerSpec, { swaggerUiOptions } from './config/swagger.js'
+import router from './router.js'
 import db from './config/db.js'
-import { swaggerUiOptions } from "./config/swagger.js"
 
+let databaseReady = false
 
-export async function connectDB () {
-    try{
-        await db.authenticate()
-        await db.sync()
-         // console.log(colors.magenta('Conexion exitosa a la BD'))
-    } catch (error) {
-        // console.log(error)
-        console.log(colors.bgRed.white('Hubo un error al conectar a la BD'))
-    }
+export async function connectDB() {
+  if (databaseReady) return
+
+  await db.authenticate()
+  await db.sync()
+  databaseReady = true
 }
-connectDB()
 
 const server = express()
 
-const corsOptions : CorsOptions = {
-  origin : function(origin, callback){
-    if(origin === process.env.FRONTEND_URL){
-        callback(null, true)
-    }else{
-        callback(new Error('Error de CORS'))
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://frontend-typescript-five.vercel.app',
+  ...(process.env.FRONTEND_URL ?? '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean)
+]
+
+const corsOptions: CorsOptions = {
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true)
+      return
     }
+
+    callback(new Error(`Origen no permitido por CORS: ${origin}`))
   }
 }
+
 server.use(cors(corsOptions))
-
 server.use(express.json())
-
 server.use(morgan('dev'))
 
-server.use('/api/products',router)
+server.get('/api/health', async (_request, response, next) => {
+  try {
+    await connectDB()
+    response.json({ status: 'ok' })
+  } catch (error) {
+    next(error)
+  }
+})
 
+server.use('/api', async (_request, _response, next) => {
+  try {
+    await connectDB()
+    next()
+  } catch (error) {
+    next(error)
+  }
+})
+
+server.use('/api/products', router)
 server.use(express.static('public'))
-
 server.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions))
+
+server.use((
+  error: unknown,
+  _request: express.Request,
+  response: express.Response,
+  _next: express.NextFunction
+) => {
+  console.error(error)
+  response.status(500).json({
+    error: process.env.NODE_ENV === 'production'
+      ? 'No se pudo completar la solicitud'
+      : error instanceof Error
+        ? error.message
+        : 'Error interno del servidor'
+  })
+})
 
 export default server

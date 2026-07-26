@@ -1,7 +1,14 @@
-import server from './server.js'
-import colors from 'colors'
+import server, { connectDB } from './server.js'
 
-const port = process.env.PORT || 4000
-server.listen(port,() => {
-    console.log(colors.cyan(`REST API en el Puerto ${port}`))
-})
+const port = Number(process.env.PORT) || 4000
+
+connectDB()
+  .then(() => {
+    server.listen(port, () => {
+      console.log(`REST API funcionando en el puerto ${port}`)
+    })
+  })
+  .catch(error => {
+    console.error('No se pudo iniciar la API:', error)
+    process.exit(1)
+  })

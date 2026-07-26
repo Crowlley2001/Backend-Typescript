@@ -1,22 +1,32 @@
-import { Sequelize } from "sequelize-typescript";
-import dotenv from 'dotenv';
-import { fileURLToPath } from "url";
-import { dirname, join } from "path";
-import Product from "../models/Product.model.js"; // 👈 Opción A (Recomendada)
+import { Sequelize } from 'sequelize-typescript'
+import dotenv from 'dotenv'
+import Product from '../models/Product.model.js'
 
-dotenv.config();
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+dotenv.config()
 
-const db = new Sequelize(process.env.DATABASE_URL!, {
-   
-    models: [Product], 
-    logging: false,
-    dialectOptions: {
+if (!process.env.DATABASE_URL) {
+  throw new Error('La variable DATABASE_URL no está configurada')
+}
+
+const isProduction = process.env.NODE_ENV === 'production'
+
+const db = new Sequelize(process.env.DATABASE_URL, {
+  models: [Product],
+  logging: false,
+  dialectOptions: isProduction
+    ? {
         ssl: {
-            require: 'true'
+          require: true,
+          rejectUnauthorized: false
         }
-    }
-});
+      }
+    : undefined,
+  pool: {
+    max: isProduction ? 1 : 5,
+    min: 0,
+    acquire: 10000,
+    idle: 5000
+  }
+})
 
-export default db;
+export default db
