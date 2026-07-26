@@ -1,8 +1,7 @@
 import express from 'express'
 import cors, { type CorsOptions } from 'cors'
 import morgan from 'morgan'
-import swaggerUi from 'swagger-ui-express'
-import swaggerSpec, { swaggerUiOptions } from './config/swagger.js'
+import swaggerSpec from './config/swagger.js'
 import router from './router.js'
 import db from './config/db.js'
 
@@ -63,17 +62,54 @@ server.use('/api', async (_request, _response, next) => {
 server.use('/api/products', router)
 server.use(express.static('public'))
 
-// Swagger UI uses relative asset URLs. The trailing slash makes the browser
-// resolve them under /docs/ instead of the site root.
-server.get('/docs', (request, response, next) => {
-  if (request.path === '/docs') {
-    response.redirect(308, '/docs/')
-    return
-  }
-
-  next()
+server.get('/docs.json', (_request, response) => {
+  response.json(swaggerSpec)
 })
-server.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions))
+
+server.get(['/docs', '/docs/'], (_request, response) => {
+  response.type('html').send(`<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentación REST API Express / TypeScript</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css"
+    />
+    <style>
+      body { margin: 0; background: #fafafa; }
+      .swagger-ui .topbar { background: #111827; }
+      .swagger-ui .topbar .download-url-wrapper { display: none; }
+      .swagger-ui .topbar::after {
+        content: "Daniel Estrada — API de Productos";
+        color: white;
+        font: 700 20px system-ui, sans-serif;
+        margin-left: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
+    <script>
+      window.onload = () => {
+        window.ui = SwaggerUIBundle({
+          url: "/docs.json",
+          dom_id: "#swagger-ui",
+          deepLinking: true,
+          presets: [
+            SwaggerUIBundle.presets.apis,
+            SwaggerUIStandalonePreset
+          ],
+          layout: "StandaloneLayout"
+        });
+      };
+    </script>
+  </body>
+</html>`)
+})
 
 server.use((
   error: unknown,
