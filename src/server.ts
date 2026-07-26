@@ -79,13 +79,38 @@ server.get(['/docs', '/docs/'], (_request, response) => {
     />
     <style>
       body { margin: 0; background: #fafafa; }
-      .swagger-ui .topbar { background: #111827; }
-      .swagger-ui .topbar .download-url-wrapper { display: none; }
+      .swagger-ui .topbar {
+        min-height: 96px;
+        padding: 12px 28px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        background: #111827;
+      }
+      .swagger-ui .topbar .wrapper { display: none; }
+      .swagger-ui .topbar::before {
+        content: "";
+        width: 72px;
+        height: 72px;
+        display: block;
+        flex: 0 0 72px;
+        border: 3px solid #a855f7;
+        border-radius: 9999px;
+        background: url("/profile.png") center / cover no-repeat;
+      }
       .swagger-ui .topbar::after {
         content: "Daniel Estrada — API de Productos";
         color: white;
-        font: 700 20px system-ui, sans-serif;
-        margin-left: 24px;
+        font: 700 22px system-ui, sans-serif;
+      }
+      @media (max-width: 640px) {
+        .swagger-ui .topbar { padding: 10px 16px; }
+        .swagger-ui .topbar::before {
+          width: 56px;
+          height: 56px;
+          flex-basis: 56px;
+        }
+        .swagger-ui .topbar::after { font-size: 17px; }
       }
     </style>
   </head>
